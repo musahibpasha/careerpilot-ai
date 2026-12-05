@@ -122,6 +122,7 @@ class MatchFactor(BaseModel):
 class JobRead(BaseModel):
     id: str
     candidate_id: str | None = None
+    saved_candidate_ids: list[str] = Field(default_factory=list)
     title: str
     company: str
     is_saved: bool = True
@@ -428,6 +429,7 @@ ApplyStatus = Literal[
     "assessment",
     "rejected",
     "offer_received",
+    "placed",
     "withdrawn",
 ]
 
@@ -460,6 +462,7 @@ class ApplicationRead(BaseModel):
     apply_updated_at: datetime | None = None
     apply_documents: JobApplicationMaterials | None = None
     candidate_id: str | None = None
+    candidate_name: str = "Unassigned"
 
 
 class AdminApplicationRead(BaseModel):

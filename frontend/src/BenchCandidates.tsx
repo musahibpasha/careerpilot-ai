@@ -24,7 +24,7 @@ import type { FormEvent, ReactNode } from "react";
 import { apiFetch } from "./api";
 
 const API = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://127.0.0.1:8000" : "");
-const MAX_CANDIDATE_RESUMES = 5;
+const MAX_CANDIDATE_RESUMES = 50;
 
 type CandidateStatus = "active" | "on_bench" | "under_review" | "temporarily_unavailable" | "placed" | "not_set";
 type EditableEntry = Record<string, string | boolean | string[]>;

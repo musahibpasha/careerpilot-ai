@@ -183,14 +183,17 @@ def ensure_indexes(db: Database) -> None:
         for name, info in db.applications.index_information().items():
             if (
                 name != "_id_"
-                and info.get("key") == [("owner_uid", 1), ("job_id", 1)]
+                and info.get("key") in (
+                    [("owner_uid", 1), ("job_id", 1)],
+                    [("owner_uid", 1), ("candidate_id", 1), ("job_id", 1)],
+                )
                 and not info.get("unique")
             ):
                 db.applications.drop_index(name)
         db.applications.create_index(
-            [("owner_uid", 1), ("job_id", 1)],
+            [("owner_uid", 1), ("candidate_id", 1), ("job_id", 1)],
             unique=True,
-            name="uq_application_owner_job",
+            name="uq_application_owner_candidate_job",
         )
     else:
         logger.error(

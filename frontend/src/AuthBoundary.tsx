@@ -10,6 +10,7 @@ import {
 import { reload } from "firebase/auth";
 import { Sparkles } from "lucide-react";
 import App from "./App";
+import PublicLanding from "./PublicLanding";
 import { firebaseAuth, firebaseConfigured, persistenceReady } from "./firebase";
 
 type AuthMode = "sign-in" | "reset";
@@ -42,6 +43,7 @@ export default function AuthBoundary({ children }: { children?: ReactNode }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [showPublic, setShowPublic] = useState(true);
 
   useEffect(() => {
     const auth = firebaseAuth;
@@ -139,6 +141,10 @@ export default function AuthBoundary({ children }: { children?: ReactNode }) {
     }
   }
 
+  if (showPublic && !user) {
+    return <PublicLanding onSignIn={() => setShowPublic(false)} />;
+  }
+
   if (!firebaseConfigured) {
     return (
       <main className="auth-page">
@@ -199,7 +205,7 @@ export default function AuthBoundary({ children }: { children?: ReactNode }) {
         <aside className="auth-intro">
           <div className="auth-brand">
             <span className="auth-brand-mark"><Sparkles size={18} aria-hidden="true" /></span>
-            <span>ThoughtLabs CoPilot AI </span>
+            <span>CareerPilot AI</span>
           </div>
           <h1>Your recruiting workspace.</h1>
           <p>Sign in to securely manage candidates, resumes, jobs, and applications.</p>
@@ -214,7 +220,7 @@ export default function AuthBoundary({ children }: { children?: ReactNode }) {
           <p className="auth-card__subtitle">
             {mode === "reset"
               ? "We’ll email you a secure password reset link."
-              : "Sign in to continue to the ThoughtLabs CoPilot recruiter workspace."}
+              : "Sign in to continue to the CareerPilot AI recruiter workspace."}
           </p>
           {mode !== "reset" && <div className="auth-divider"><span>or use email</span></div>}
           <form onSubmit={submit} className="auth-form">
