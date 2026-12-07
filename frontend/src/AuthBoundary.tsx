@@ -1,3 +1,7 @@
+
+
+
+
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   onAuthStateChanged,
@@ -10,7 +14,7 @@ import {
 import { reload } from "firebase/auth";
 import { Sparkles } from "lucide-react";
 import App from "./App";
-import PublicLanding from "./PublicLanding";
+import PublicExperience from "./PublicExperience";
 import { firebaseAuth, firebaseConfigured, persistenceReady } from "./firebase";
 
 type AuthMode = "sign-in" | "reset";
@@ -43,7 +47,14 @@ export default function AuthBoundary({ children }: { children?: ReactNode }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [showPublic, setShowPublic] = useState(true);
+  const [currentHash, setCurrentHash] = useState(() => window.location.hash);
+  const isLoginRoute = currentHash === "#/login" || currentHash.startsWith("#/login?");
+
+  useEffect(() => {
+    const updateHash = () => setCurrentHash(window.location.hash);
+    window.addEventListener("hashchange", updateHash);
+    return () => window.removeEventListener("hashchange", updateHash);
+  }, []);
 
   useEffect(() => {
     const auth = firebaseAuth;
@@ -134,6 +145,7 @@ export default function AuthBoundary({ children }: { children?: ReactNode }) {
     try {
       await signOut(firebaseAuth);
       setMode("sign-in");
+      window.location.hash = "#/";
     } catch (reason) {
       setError(messageForAuthError(reason));
     } finally {
@@ -141,8 +153,8 @@ export default function AuthBoundary({ children }: { children?: ReactNode }) {
     }
   }
 
-  if (showPublic && !user) {
-    return <PublicLanding onSignIn={() => setShowPublic(false)} />;
+  if (!firebaseConfigured && !isLoginRoute) {
+    return <PublicExperience />;
   }
 
   if (!firebaseConfigured) {
@@ -199,13 +211,17 @@ export default function AuthBoundary({ children }: { children?: ReactNode }) {
     );
   }
 
+  if (!isLoginRoute) {
+    return <PublicExperience />;
+  }
+
   return (
     <main className="auth-page">
       <section className="auth-layout">
         <aside className="auth-intro">
           <div className="auth-brand">
             <span className="auth-brand-mark"><Sparkles size={18} aria-hidden="true" /></span>
-            <span>CareerPilot AI</span>
+            <span>ThoughtLabs CoPilot AI </span>
           </div>
           <h1>Your recruiting workspace.</h1>
           <p>Sign in to securely manage candidates, resumes, jobs, and applications.</p>
@@ -220,7 +236,7 @@ export default function AuthBoundary({ children }: { children?: ReactNode }) {
           <p className="auth-card__subtitle">
             {mode === "reset"
               ? "We’ll email you a secure password reset link."
-              : "Sign in to continue to the CareerPilot AI recruiter workspace."}
+              : "Sign in to continue to the ThoughtLabs CoPilot recruiter workspace."}
           </p>
           {mode !== "reset" && <div className="auth-divider"><span>or use email</span></div>}
           <form onSubmit={submit} className="auth-form">
@@ -254,6 +270,7 @@ export default function AuthBoundary({ children }: { children?: ReactNode }) {
             </button>
           </form>
           <nav className="auth-links" aria-label="Account options">
+            <a className="auth-link" href="#/">Back to public job search</a>
             {mode === "sign-in" && (
               <>
                 <button type="button" className="auth-link" onClick={() => { setError(""); setNotice(""); setMode("reset"); }}>
@@ -272,3 +289,7 @@ export default function AuthBoundary({ children }: { children?: ReactNode }) {
     </main>
   );
 }
+
+
+
+

@@ -1,3 +1,17 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import hashlib
 from datetime import datetime, timezone
 
@@ -334,7 +348,7 @@ def test_newest_sort_orders_matched_results_by_posted_date(monkeypatch):
 
 
 def test_indeed_country_infers_supported_location_suffixes():
-    assert jobspy_search._indeed_country("") == "belgium"
+    assert jobspy_search._indeed_country("") is None
     assert jobspy_search._indeed_country("Bengaluru, Karnataka, India") == "india"
     assert jobspy_search._indeed_country("London, United Kingdom") == "uk"
     assert jobspy_search._indeed_country("Brussels, Belgium") == "belgium"
@@ -504,6 +518,45 @@ def test_search_fails_explicitly_when_jobspy_fails(monkeypatch):
     with pytest.raises(jobspy_search.JobSpyError, match="LinkedIn search is unavailable") as error:
         jobspy_search.search_jobspy_jobs(site="linkedin", what="engineer", where="")
     assert error.value.status_code == 502
+
+
+def test_public_job_search_needs_no_candidate_or_login(monkeypatch):
+    calls = []
+
+    def fake_search(**kwargs):
+        calls.append(kwargs)
+        return {
+            "source": "linkedin",
+            "results": [{
+                "source_job_id": "public-1",
+                "title": "Python Developer",
+                "company": "Example India",
+                "location": "Bengaluru, India",
+                "url": "https://www.linkedin.com/jobs/view/123",
+                "candidate_id": "must-not-be-returned",
+            }],
+        }
+
+    monkeypatch.setattr("app.main.search_jobspy_jobs", fake_search)
+    response = client.get(
+        "/api/public/jobs/search",
+        params={"site": "linkedin", "what": "Python Developer", "where": "Bangalore, India"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["location"] == "Bangalore, India"
+    assert body["results"][0]["title"] == "Python Developer"
+    assert "candidate_id" not in body["results"][0]
+    assert calls == [{
+        "site": "linkedin",
+        "what": "Python Developer",
+        "where": "Bangalore, India",
+        "job_type": None,
+        "is_remote": None,
+        "hours_old": None,
+        "sort_by": "newest",
+    }]
 
 
 def test_board_discovery_endpoint_validates_source_and_forwards_filters(monkeypatch):
@@ -758,3 +811,7 @@ def test_board_discovery_endpoint_accepts_each_supported_source(monkeypatch, sit
 
     assert response.status_code == 200
     assert response.json()["source"] == site
+
+
+
+

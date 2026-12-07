@@ -1,7 +1,4 @@
 
-
-
-
 """Job-board searches backed by the JobSpy library."""
 
 import hashlib
@@ -214,8 +211,8 @@ def _country_from_location(where: str) -> str | None:
     return None
 
 
-def _indeed_country(where: str) -> str:
-    """Use a country suffix from the location, defaulting to Belgium."""
+def _indeed_country(where: str) -> str | None:
+    """Use an explicit country from the requested location; never assume Belgium."""
     countries = {country.value.casefold(): country.value for country in Country}
     aliases = {
         "brussels": "belgium",
@@ -231,7 +228,7 @@ def _indeed_country(where: str) -> str:
         country = countries.get(aliases.get(fragment, fragment))
         if country:
             return country
-    return countries["belgium"]
+    return None
 
 
 def is_english_posting(title: str, description: str) -> bool:
@@ -408,8 +405,8 @@ def search_jobspy_jobs(
             work_arrangement in {"hybrid", "onsite"},
         )),
     }
-    if site == "indeed":
-        search_options["country_indeed"] = _indeed_country(where)
+    if site == "indeed" and (indeed_country := _indeed_country(where)):
+        search_options["country_indeed"] = indeed_country
     elif site == "glassdoor" and (country := _country_from_location(where)):
         search_options["country_indeed"] = country
 
@@ -592,3 +589,7 @@ def search_jobspy_jobs(
         )
 
     return {"source": site, "results": results}
+
+
+
+

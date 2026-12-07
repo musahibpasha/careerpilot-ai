@@ -268,7 +268,6 @@ def job_out(d: dict) -> dict:
     return {
         "id": str(d["_id"]),
         "candidate_id": str(d["candidate_id"]) if d.get("candidate_id") else None,
-        "saved_candidate_ids": [str(candidate_id) for candidate_id in d.get("saved_candidate_ids", [])],
         "title": d["title"],
         "company": d["company"],
         "is_saved": d.get("is_saved", True),
@@ -328,7 +327,6 @@ def app_out(d: dict, job: dict | None) -> dict:
         "applied_at": d.get("applied_at"),
         "apply_updated_at": d.get("apply_updated_at"),
         "apply_documents": d.get("apply_documents"),
-        "candidate_name": d.get("candidate_name", "Unassigned"),
         "candidate_id": str(d["candidate_id"]) if d.get("candidate_id") else None,
     }
 
@@ -1257,16 +1255,8 @@ def list_jobs(
 
 
 @app.get("/api/jobs/saved", response_model=list[schemas.JobRead])
-def list_saved_jobs(
-    candidate_id: str | None = Query(default=None, min_length=1),
-    db: Database = Depends(get_db),
-):
+def list_saved_jobs(db: Database = Depends(get_db)):
     """Return explicitly saved jobs without any application already confirmed."""
-    candidate_oid = None
-    if candidate_id:
-        candidate_oid = to_oid(candidate_id, "Candidate")
-        if db.candidates.find_one({"_id": candidate_oid}, {"_id": 1}) is None:
-            raise HTTPException(status_code=404, detail="Candidate not found.")
     applied_job_ids = db.applications.distinct(
         "job_id",
         {
@@ -1284,38 +1274,10 @@ def list_saved_jobs(
             {"is_saved": {"$exists": False}},
         ],
     }
-    if candidate_oid is not None:
-        query = {
-            "$and": [
-                query,
-                {
-                    "$or": [
-                        {"candidate_id": candidate_oid},
-                        {"saved_candidate_ids": candidate_oid},
-                    ]
-                },
-            ]
-        }
-        applied_job_ids = db.applications.distinct(
-            "job_id",
-            {
-                "candidate_id": candidate_oid,
-                "$or": [
-                    {"apply_status": {"$exists": True, "$ne": "not_applied"}},
-                    {"apply_status_history.to_status": "applied"},
-                    {"applied_at": {"$ne": None}},
-                ],
-            },
-        )
-        query["$and"][0]["_id"] = {"$nin": applied_job_ids}
-    results = []
-    for job in db.jobs.find(query).sort("created_at", -1).limit(500):
-        output = job_out(job)
-        if candidate_oid is not None:
-            _, profile, preferences = _candidate_matching_data(str(candidate_oid), db)
-            output.update(score_fields(job, profile, preferences))
-        results.append(output)
-    return results
+    return [
+        job_out(job)
+        for job in db.jobs.find(query).sort("created_at", -1).limit(500)
+    ]
 
 
 @app.get("/api/jobs/discover/board", response_model=schemas.JobSpyDiscoveryResponse)
@@ -1615,6 +1577,14 @@ def _candidate_matching_data(
 def _jobicy_geo_for_location(where: str) -> str:
     country = europe_jobs.european_country_for_location(where)
     if not country:
+        normalized = " ".join(re.findall(r"[a-z0-9]+", where.casefold()))
+        terms = set(normalized.split())
+        if terms & {"usa", "us", "united", "states", "america", "newyork", "california", "texas", "seattle", "chicago", "boston"}:
+            return "usa"
+        if terms & {"canada", "toronto", "vancouver", "montreal", "ottawa"}:
+            return "canada"
+        if terms & {"india", "bangalore", "bengaluru", "mumbai", "hyderabad", "pune", "chennai", "delhi", "singapore", "australia", "japan", "china"}:
+            return "apac"
         return "europe"
     aliases = {
         "Czech Republic": "czechia",
@@ -1752,15 +1722,18 @@ async def _aggregate_discovery_sources(
     if scope == "all" and not search_where:
         search_where = "Belgium"
 
-    notice = _europe_location_notice(search_where)
-    if notice:
-        return {
-            "source": scope,
-            "results": [],
-            "source_failures": [],
-            "successful_sources": [],
-            "notice": notice,
-        }
+    # The ICT Jobs feed is intentionally Europe-only. The general recruiter
+    # search combines global boards and must accept locations worldwide.
+    if scope == "ict_jobs":
+        notice = _europe_location_notice(search_where)
+        if notice:
+            return {
+                "source": scope,
+                "results": [],
+                "source_failures": [],
+                "successful_sources": [],
+                "notice": notice,
+            }
 
     sources = (
         ("jobicy", "arbeitnow")
@@ -1846,12 +1819,29 @@ async def _aggregate_discovery_sources(
                 experience_level=experience_level,
                 english_only=english_only,
             )
-        listings = [
-            listing
-            for listing in listings
-            if isinstance(listing, dict)
-            and _listing_matches_europe_location(listing, search_where)
-        ]
+        if scope == "ict_jobs":
+            # This scope only queries verified Europe-focused feeds.
+            listings = [
+                listing
+                for listing in listings
+                if isinstance(listing, dict)
+                and _listing_matches_europe_location(listing, search_where)
+            ]
+        else:
+            # Keep global-board results worldwide. Arbeitnow is Europe-only,
+            # so include its listings only when the requested location is
+            # European (or the search explicitly targets Europe).
+            listings = [
+                listing
+                for listing in listings
+                if isinstance(listing, dict)
+                and (
+                    source not in {"jobicy", "arbeitnow"}
+                    or _listing_matches_europe_location(listing, search_where)
+                    or source == "jobicy"
+                    and not europe_jobs.european_country_for_location(search_where)
+                )
+            ]
         listings_by_source[source].extend(
             {**listing, "source": source}
             for listing in listings
@@ -1861,7 +1851,11 @@ async def _aggregate_discovery_sources(
         db,
         listings_by_source,
         profile,
-        _europe_matching_preferences(preferences),
+        (
+            _europe_matching_preferences(preferences)
+            if scope == "ict_jobs"
+            else preferences
+        ),
         candidate_id=candidate["_id"],
         sort_by=sort_by,
         limit=60,
@@ -2066,67 +2060,6 @@ async def recommended_jobs(
 
 
 _TRENDING_JOB_TERMS = ("engineer", "analyst", "manager")
-
-
-@app.get("/api/public/jobs/search")
-async def public_job_search(
-    what: str = Query(default="software engineer", min_length=2, max_length=100),
-    where: str = Query(default="Belgium", max_length=100),
-):
-    """Search public external boards without reading or returning private MongoDB data."""
-    source_labels = {"linkedin": "LinkedIn", "indeed": "Indeed", "glassdoor": "Glassdoor"}
-
-    async def search_source(source: str):
-        return await asyncio.to_thread(
-            search_jobspy_jobs,
-            site=source,
-            what=what.strip(),
-            where=where.strip(),
-            sort_by="newest",
-        )
-
-    responses = await asyncio.gather(
-        *(search_source(source) for source in SUPPORTED_SITES),
-        return_exceptions=True,
-    )
-
-    source_failures: list[str] = []
-    successful_sources: list[str] = []
-    unique: dict[str, dict] = {}
-    for source, response in zip(SUPPORTED_SITES, responses):
-        label = source_labels.get(source, source)
-        if isinstance(response, Exception):
-            logger.warning("Public job source failed: %s: %s", label, response)
-            source_failures.append(label)
-            continue
-        if not isinstance(response, dict) or not isinstance(response.get("results"), list):
-            source_failures.append(label)
-            continue
-        successful_sources.append(label)
-        for listing in response["results"]:
-            if not isinstance(listing, dict):
-                continue
-            title = re.sub(r"\W+", " ", str(listing.get("title") or "").casefold()).strip()
-            company = re.sub(r"\W+", " ", str(listing.get("company") or "").casefold()).strip()
-            location = re.sub(r"\W+", " ", str(listing.get("location") or "").casefold()).strip()
-            url = str(listing.get("url") or "").strip()
-            key = f"{title}|{company}|{location}|{url}" if url else f"{title}|{company}|{location}"
-            if key in unique:
-                continue
-            unique[key] = {
-                "source_job_id": str(listing.get("source_job_id") or ""),
-                "title": str(listing.get("title") or "Untitled role"),
-                "company": str(listing.get("company") or "Company not listed"),
-                "location": listing.get("location") or None,
-                "source": label,
-                "url": url or None,
-            }
-
-    return {
-        "results": list(unique.values())[:40],
-        "source_failures": source_failures,
-        "successful_sources": successful_sources,
-    }
 
 
 @app.get("/api/jobs/trending", response_model=schemas.TrendingJobsResponse)
@@ -3007,7 +2940,6 @@ def set_job_feedback(
 )
 def create_job(
     payload: schemas.JobCreate,
-    response: Response,
     db: Database = Depends(get_db),
 ):
     candidate_oid = None
@@ -3039,26 +2971,20 @@ def create_job(
             )
         application_url = target.url
 
-    existing_job = None
-    if payload.source_job_id:
-        existing_job = db.jobs.find_one({
-            "source": payload.source,
-            "source_job_id": payload.source_job_id,
-        })
-    if existing_job is None and url:
-        existing_job = db.jobs.find_one({"url": url})
-    if existing_job is not None:
-        saved_candidate_ids = list(existing_job.get("saved_candidate_ids", []))
-        if candidate_oid is not None and candidate_oid not in saved_candidate_ids:
-            saved_candidate_ids.append(candidate_oid)
-        db.jobs.update_one(
-            {"_id": existing_job["_id"]},
-            {
-                "$set": {"is_saved": True, "saved_candidate_ids": saved_candidate_ids},
-            },
+    if payload.source_job_id and db.jobs.find_one({
+        "source": payload.source,
+        "source_job_id": payload.source_job_id,
+    }):
+        raise HTTPException(
+            status_code=409,
+            detail="This source job has already been imported.",
         )
-        response.status_code = 200
-        return job_out(db.jobs.find_one({"_id": existing_job["_id"]}))
+
+    if url and db.jobs.find_one({"url": url}):
+        raise HTTPException(
+            status_code=409,
+            detail="A job with this URL already exists.",
+        )
 
     skills = [
         skill.strip()
@@ -3069,7 +2995,6 @@ def create_job(
     doc = {
         "title": payload.title.strip(),
         "candidate_id": candidate_oid,
-        "saved_candidate_ids": [candidate_oid] if candidate_oid is not None else [],
         "company": payload.company.strip(),
         "is_saved": True,
         "location": payload.location,
@@ -3142,12 +3067,12 @@ def update_job_saved_state(
             {"_id": 1},
         ) is None:
             raise HTTPException(status_code=404, detail="Candidate not found.")
-        saved_candidate_ids = list(job.get("saved_candidate_ids", []))
-        if candidate_oid not in saved_candidate_ids:
-            saved_candidate_ids.append(candidate_oid)
-        updates["saved_candidate_ids"] = saved_candidate_ids
-        if job.get("candidate_id") is None:
-            updates["candidate_id"] = candidate_oid
+        if job.get("candidate_id") not in (None, candidate_oid):
+            raise HTTPException(
+                status_code=409,
+                detail="This job is already associated with another candidate.",
+            )
+        updates["candidate_id"] = candidate_oid
     db.jobs.update_one({"_id": oid}, {"$set": updates})
     return job_out(db.jobs.find_one({"_id": oid}))
 
@@ -3161,17 +3086,10 @@ def update_job_saved_state(
     response_model=list[schemas.ApplicationRead],
 )
 def list_applications(
-    candidate_id: str | None = Query(default=None, min_length=1),
     db: Database = Depends(get_db),
 ):
-    query = {}
-    if candidate_id:
-        candidate_oid = to_oid(candidate_id, "Candidate")
-        if db.candidates.find_one({"_id": candidate_oid}, {"_id": 1}) is None:
-            raise HTTPException(status_code=404, detail="Candidate not found.")
-        query["candidate_id"] = candidate_oid
     rows = list(
-        db.applications.find(query)
+        db.applications.find({})
         .sort("updated_at", -1)
         .limit(500)
     )
@@ -3185,20 +3103,8 @@ def list_applications(
         })
     }
 
-    candidates = {
-        candidate["_id"]: candidate
-        for candidate in db.candidates.find({
-            "_id": {"$in": [row["candidate_id"] for row in rows if row.get("candidate_id")]}
-        })
-    }
     return [
-        app_out(
-            {**row, "candidate_name": (
-                candidates.get(row.get("candidate_id"), {}).get("full_name")
-                or "Unassigned"
-            )},
-            jobs.get(row["job_id"]),
-        )
+        app_out(row, jobs.get(row["job_id"]))
         for row in rows
     ]
 
@@ -3325,8 +3231,7 @@ def create_application(
         )
         if candidate is None:
             raise HTTPException(status_code=404, detail="Candidate not found.")
-        saved_candidate_ids = list(job.get("saved_candidate_ids", []))
-        if job.get("candidate_id") not in (None, candidate_id) and candidate_id not in saved_candidate_ids:
+        if job.get("candidate_id") not in (None, candidate_id):
             raise HTTPException(
                 status_code=409,
                 detail="This job is associated with another candidate.",
@@ -3345,10 +3250,7 @@ def create_application(
         ) is None:
             raise HTTPException(status_code=404, detail="Candidate not found.")
 
-    existing = db.applications.find_one({
-        "job_id": job["_id"],
-        "candidate_id": candidate_id,
-    })
+    existing = db.applications.find_one({"job_id": job["_id"]})
     if existing is not None:
         if candidate_id is not None:
             assigned_candidate = existing.get("candidate_id")
@@ -3419,10 +3321,7 @@ def create_application(
     try:
         doc["_id"] = db.applications.insert_one(doc).inserted_id
     except DuplicateKeyError:
-        existing = db.applications.find_one({
-            "job_id": job["_id"],
-            "candidate_id": candidate_id,
-        })
+        existing = db.applications.find_one({"job_id": job["_id"]})
         if existing is None:
             raise
         response.status_code = 200
@@ -3454,16 +3353,6 @@ def update_application_apply_details(
 
     timestamp = now()
     current_apply_status = current.get("apply_status", "not_applied")
-    apply_transitions = {
-        "not_applied": {"applied", "withdrawn"},
-        "applied": {"under_review", "assessment", "interview", "rejected", "offer_received", "withdrawn"},
-        "under_review": {"assessment", "interview", "rejected", "offer_received", "withdrawn"},
-        "assessment": {"interview", "rejected", "offer_received", "withdrawn"},
-        "interview": {"offer_received", "rejected", "withdrawn"},
-        "offer_received": {"placed", "rejected", "withdrawn"},
-    }
-    if payload.status != current_apply_status and payload.status not in apply_transitions.get(current_apply_status, set()):
-        raise HTTPException(status_code=409, detail="This application status transition is not allowed.")
     update_fields = {
         "apply_status": payload.status,
         "notes": payload.notes,
