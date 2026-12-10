@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     mongodb_url: str = "mongodb://localhost:27017"
     mongodb_db: str = "careerpilot"
-    cors_origins: str = "http://localhost:5173"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     # OpenRouter AI settings
     openrouter_api_key: str = ""

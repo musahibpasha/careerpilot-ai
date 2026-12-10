@@ -11341,3 +11341,1023 @@ select:focus,
     animation: none;
   }
 }
+
+
+/* ---------- Animated CareerPilot AI agent ---------- */
+
+.agent-copilot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 20px;
+  align-items: start;
+}
+
+.agent-main {
+  padding: 0;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.agent-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--line);
+  background:
+    radial-gradient(
+      ellipse at 8% 20%,
+      rgba(124, 58, 237, .12),
+      transparent 42%
+    ),
+    linear-gradient(110deg, rgba(248, 246, 255, .9), var(--surface));
+}
+
+.agent-orb {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+
+.agent-orb-core {
+  z-index: 2;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: radial-gradient(
+    circle at 32% 25%,
+    #d9c6ff 0%,
+    #9270ed 32%,
+    #5835b6 72%,
+    #30205f 100%
+  );
+  box-shadow:
+    0 0 22px rgba(126, 87, 220, .55),
+    inset 0 1px 5px rgba(255, 255, 255, .7);
+  animation: agent-float 3.2s ease-in-out infinite;
+}
+
+.agent-orb-ring {
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(137, 101, 224, .48);
+  border-radius: 50%;
+  animation: agent-orbit 8s linear infinite;
+}
+
+.agent-orb-ring--two {
+  inset: 0 10px;
+  border-color: rgba(45, 180, 190, .42);
+  transform: rotateX(65deg);
+  animation-duration: 5.5s;
+}
+
+.agent-orb-spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a98aff;
+  box-shadow: 0 0 9px #9b7aff;
+  top: 7px;
+  right: 9px;
+  animation: agent-twinkle 2s ease-in-out infinite;
+}
+
+.agent-orb-spark--two {
+  width: 4px;
+  height: 4px;
+  top: auto;
+  right: auto;
+  bottom: 10px;
+  left: 7px;
+  background: #54cfc2;
+  animation-delay: .8s;
+}
+
+.agent-orb--thinking .agent-orb-core {
+  animation: agent-think .8s ease-in-out infinite alternate;
+  box-shadow: 0 0 30px rgba(126, 87, 220, .9);
+}
+
+.agent-orb--thinking .agent-orb-ring {
+  animation-duration: 1.8s;
+}
+
+.agent-heading-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.agent-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  letter-spacing: .13em;
+  font-weight: 800;
+  color: #7956c5;
+}
+
+.agent-kicker span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #25b99b;
+  box-shadow: 0 0 0 4px rgba(37, 185, 155, .12);
+}
+
+.agent-heading-copy h1 {
+  font-size: 21px;
+  letter-spacing: -.5px;
+  margin: 4px 0 2px;
+  color: var(--ink);
+}
+
+.agent-heading-copy p {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.agent-live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(34, 170, 135, .2);
+  border-radius: 99px;
+  padding: 6px 10px;
+  color: #16876f;
+  background: rgba(34, 170, 135, .07);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.agent-thread {
+  height: min(58vh, 570px);
+  min-height: 350px;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+  background: linear-gradient(
+    180deg,
+    rgba(249, 248, 253, .6),
+    var(--surface)
+  );
+}
+
+.agent-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 90%;
+}
+
+.agent-message--user {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.agent-message-avatar {
+  width: 29px;
+  height: 29px;
+  flex: none;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: #7652c2;
+  background: #f0eaff;
+  border: 1px solid #e5dafa;
+}
+
+.agent-message--user .agent-message-avatar {
+  color: #fff;
+  background: #344d80;
+  border-color: #344d80;
+}
+
+.agent-message-content {
+  min-width: 0;
+}
+
+.agent-message-content small {
+  font-size: 9px;
+  letter-spacing: .1em;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.agent-message-content p {
+  margin-top: 5px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px 14px 14px 14px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  box-shadow: 0 2px 7px rgba(22, 30, 50, .035);
+}
+
+.agent-message--user .agent-message-content {
+  text-align: right;
+}
+
+.agent-message--user .agent-message-content p {
+  border-radius: 14px 4px 14px 14px;
+  background: #f0edfa;
+  border-color: #e6def7;
+  text-align: left;
+}
+
+.agent-thinking {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 40px;
+  color: #8165bd;
+}
+
+.agent-thinking span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9476d4;
+  animation: agent-dots .9s infinite alternate;
+}
+
+.agent-thinking span:nth-child(2) {
+  animation-delay: .2s;
+}
+
+.agent-thinking span:nth-child(3) {
+  animation-delay: .4s;
+}
+
+.agent-thinking small {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.agent-suggestions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 13px 22px 0;
+}
+
+.agent-suggestions button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 99px;
+  padding: 7px 11px;
+  font-size: 11px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.agent-suggestions button:hover {
+  border-color: #bba8e5;
+  background: #f8f5ff;
+  color: #6747b3;
+}
+
+.agent-composer {
+  display: flex;
+  gap: 9px;
+  margin: 14px 22px 0;
+  padding: 7px 8px 7px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 4px 15px rgba(35, 25, 65, .06);
+}
+
+.agent-composer:focus-within {
+  border-color: #a58bd9;
+  box-shadow: 0 0 0 3px rgba(130, 95, 195, .1);
+}
+
+.agent-composer input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.agent-composer input::placeholder {
+  color: #9693a1;
+}
+
+.agent-composer button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: #7352bf;
+  cursor: pointer;
+}
+
+.agent-composer button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.agent-disclaimer {
+  text-align: center;
+  padding: 9px 15px 15px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.agent-error {
+  margin: 12px 22px 0;
+  padding: 9px 11px;
+  border: 1px solid #f1c9c9;
+  border-radius: 9px;
+  background: #fff7f7;
+  color: #a43d3d;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.agent-error button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.agent-side {
+  display: grid;
+  gap: 14px;
+}
+
+.agent-side-panel {
+  padding: 18px;
+}
+
+.agent-side-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: #7652c2;
+  background: #f0eaff;
+  margin-bottom: 12px;
+}
+
+.agent-side-panel h2 {
+  font-size: 14px;
+  margin-bottom: 9px;
+}
+
+.agent-side-panel ul {
+  padding-left: 17px;
+  display: grid;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.agent-side-panel p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.agent-safety-panel .agent-side-icon {
+  color: #16876f;
+  background: #eaf8f4;
+}
+
+@keyframes agent-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes agent-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes agent-twinkle {
+  0%, 100% {
+    opacity: .45;
+    transform: scale(.7);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes agent-think {
+  to {
+    transform: scale(1.12);
+    filter: hue-rotate(20deg);
+  }
+}
+
+@keyframes agent-dots {
+  to {
+    opacity: .25;
+    transform: translateY(-3px);
+  }
+}
+
+@media (max-width: 900px) {
+  .agent-copilot {
+    grid-template-columns: 1fr;
+  }
+
+  .agent-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .agent-header {
+    padding: 17px 15px;
+    gap: 12px;
+  }
+
+  .agent-orb {
+    width: 56px;
+    height: 56px;
+  }
+
+  .agent-orb-core {
+    width: 40px;
+    height: 40px;
+  }
+
+  .agent-heading-copy h1 {
+    font-size: 18px;
+  }
+
+  .agent-live {
+    font-size: 0;
+    padding: 7px;
+  }
+
+  .agent-live svg {
+    width: 15px;
+  }
+
+  .agent-thread {
+    padding: 18px 14px;
+    min-height: 320px;
+  }
+
+  .agent-suggestions {
+    padding: 12px 14px 0;
+  }
+
+  .agent-composer {
+    margin-left: 14px;
+    margin-right: 14px;
+  }
+
+  .agent-side {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-orb-core,
+  .agent-orb-ring,
+  .agent-orb-spark,
+  .agent-thinking span {
+    animation: none;
+  }
+}
+
+/* ---------- Global floating AI assistant ---------- */
+.career-copilot-floating {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.career-copilot-floating button,
+.career-copilot-floating a,
+.career-copilot-floating textarea,
+.career-copilot-panel {
+  pointer-events: auto;
+}
+
+.career-copilot-launcher {
+  width: 56px;
+  height: 56px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 50%;
+  display: grid;
+  grid-auto-flow: column;
+  place-content: center;
+  gap: 1px;
+  color: #fff;
+  background: linear-gradient(145deg, #9270ed, #4f2f9a);
+  box-shadow: 0 14px 34px rgba(67, 43, 123, .35);
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.career-copilot-launcher svg:first-child {
+  transform: translate(-2px, -2px);
+}
+
+.career-copilot-launcher svg:last-child {
+  transform: translate(2px, 2px);
+}
+
+.career-copilot-launcher:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 18px 38px rgba(67, 43, 123, .42);
+}
+
+.career-copilot-panel {
+  width: min(420px, calc(100vw - 32px));
+  height: min(680px, calc(100vh - 110px));
+  border: 1px solid rgba(112, 84, 166, .22);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: 0 22px 65px rgba(36, 25, 66, .24);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+
+.career-copilot-header {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 10px 11px 14px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(110deg, rgba(249, 247, 255, .98), #fff);
+}
+
+.career-copilot-header-icon {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(145deg, #9270ed, #4f2f9a);
+  box-shadow: 0 5px 16px rgba(79, 47, 154, .22);
+}
+
+.career-copilot-status-dot {
+  position: absolute;
+  right: -1px;
+  bottom: 2px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #29ad91;
+}
+
+.career-copilot-heading {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+
+.career-copilot-heading strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.career-copilot-heading small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.career-copilot-heading small span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #29ad91;
+}
+
+.career-copilot-header > button {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.career-copilot-header > button:hover {
+  color: #6747b3;
+  background: #f2eef9;
+}
+
+.career-copilot-thread {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: linear-gradient(180deg, #fbfaff, #fff);
+}
+
+.career-copilot-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 92%;
+}
+
+.career-copilot-message--user {
+  align-self: flex-end;
+}
+
+.career-copilot-avatar {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #7652c2;
+  background: #eee8fb;
+}
+
+.career-copilot-bubble {
+  min-width: 0;
+}
+
+.career-copilot-bubble > p {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px 12px 12px 12px;
+  background: #fff;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.career-copilot-message--user .career-copilot-bubble > p {
+  border: 0;
+  border-radius: 12px 4px 12px 12px;
+  background: #ede8f8;
+  color: #302a43;
+}
+
+.career-copilot-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.career-copilot-overview div {
+  min-height: 58px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  display: grid;
+}
+
+.career-copilot-overview strong {
+  color: #5f3fa5;
+  font-size: 18px;
+}
+
+.career-copilot-overview span {
+  color: var(--muted);
+  font-size: 9.5px;
+  text-transform: capitalize;
+}
+
+.career-copilot-result-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.career-copilot-result-card,
+.career-copilot-job-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  background: #fff;
+  display: grid;
+  gap: 5px;
+}
+
+.career-copilot-result-card strong,
+.career-copilot-result-card span,
+.career-copilot-job-card strong,
+.career-copilot-job-card > div:first-child span {
+  display: block;
+}
+
+.career-copilot-result-card strong,
+.career-copilot-job-card strong {
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+.career-copilot-result-card span,
+.career-copilot-job-card > div:first-child span {
+  color: #5f5a69;
+  font-size: 11.5px;
+}
+
+.career-copilot-result-card small {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.career-copilot-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.career-copilot-tags span {
+  border-radius: 99px;
+  padding: 3px 7px;
+  background: #f2eef9;
+  color: #6747b3;
+  font-size: 9.5px;
+}
+
+.career-copilot-source-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.career-copilot-source-summary span {
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 4px 7px;
+  color: var(--muted);
+  background: #fff;
+  font-size: 9.5px;
+}
+
+.career-copilot-job-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.career-copilot-job-meta small {
+  border-radius: 99px;
+  padding: 3px 6px;
+  background: #f5f3f8;
+  color: #666174;
+  font-size: 9.5px;
+}
+
+.career-copilot-job-description {
+  margin: 2px 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.career-copilot-job-card a {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  color: #6747b3;
+  font-size: 11px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.career-copilot-source-failure {
+  margin: 8px 0 0;
+  color: #9a6252;
+  font-size: 10.5px;
+}
+
+.career-copilot-typing {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 36px;
+}
+
+.career-copilot-typing span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #9476d4;
+  animation: agent-dots .9s infinite alternate;
+}
+
+.career-copilot-typing span:nth-child(2) { animation-delay: .15s; }
+.career-copilot-typing span:nth-child(3) { animation-delay: .3s; }
+.career-copilot-typing small {
+  margin-left: 5px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.career-copilot-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 12px 0;
+  padding: 8px;
+  border: 1px solid #efcaca;
+  border-radius: 8px;
+  background: #fff7f7;
+  color: #9b4646;
+  font-size: 10.5px;
+}
+
+.career-copilot-error span {
+  flex: 1;
+}
+
+.career-copilot-error button {
+  border: 0;
+  background: transparent;
+  color: #7d3d3d;
+  font-size: 10.5px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.career-copilot-prompts {
+  max-height: 96px;
+  overflow-y: auto;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 12px 0;
+}
+
+.career-copilot-prompts button {
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 6px 9px;
+  background: #fff;
+  color: #5f566e;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.career-copilot-prompts button:hover {
+  border-color: #baa8df;
+  color: #6747b3;
+  background: #faf8ff;
+}
+
+.career-copilot-prompts button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.career-copilot-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  margin: 9px 12px 12px;
+  padding: 6px 6px 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.career-copilot-composer:focus-within {
+  border-color: #a58bd9;
+  box-shadow: 0 0 0 3px rgba(130, 95, 195, .1);
+}
+
+.career-copilot-composer textarea {
+  min-height: 34px;
+  max-height: 96px;
+  flex: 1;
+  resize: none;
+  border: 0;
+  outline: 0;
+  padding: 8px 0 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.career-copilot-composer button {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: #7352bf;
+  cursor: pointer;
+}
+
+.career-copilot-composer button:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+
+@media (max-width: 560px) {
+  .career-copilot-floating {
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .career-copilot-launcher {
+    width: 52px;
+    height: 52px;
+  }
+
+  .career-copilot-panel {
+    position: fixed;
+    right: 8px;
+    bottom: 72px;
+    width: calc(100vw - 16px);
+    height: min(660px, calc(100dvh - 88px));
+  }
+
+  .career-copilot-thread {
+    padding: 12px;
+  }
+
+  .career-copilot-overview {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .career-copilot-launcher,
+  .career-copilot-launcher:hover,
+  .career-copilot-typing span {
+    animation: none;
+    transition: none;
+  }
+}

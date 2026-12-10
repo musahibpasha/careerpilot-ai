@@ -4325,5 +4325,7 @@ def update_candidate_archive(
 
 
 from app.assistant_routes import router as assistant_router  # noqa: E402
+from app.copilot_agent import router as copilot_router  # noqa: E402
 
 app.include_router(assistant_router)
+app.include_router(copilot_router)

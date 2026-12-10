@@ -14,6 +14,7 @@ import {
 import { reload } from "firebase/auth";
 import { Sparkles } from "lucide-react";
 import App from "./App";
+import AgentCopilot from "./AgentCopilot";
 import PublicExperience from "./PublicExperience";
 import { firebaseAuth, firebaseConfigured, persistenceReady } from "./firebase";
 
@@ -185,6 +186,7 @@ export default function AuthBoundary({ children }: { children?: ReactNode }) {
             onLogout={() => { void logout(); }}
           />
         )}
+        <AgentCopilot />
       </div>
     );
   }
