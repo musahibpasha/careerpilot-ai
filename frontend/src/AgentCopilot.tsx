@@ -1,301 +1,13 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { Activity, ArrowUp, Bot, Sparkles, UserRound, X } from "lucide-react";
+import { ArrowUp, Bot, Sparkles, X } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { apiFetch } from "./api";
 
 const API =
   import.meta.env.VITE_API_URL ||
   (import.meta.env.DEV ? "http://127.0.0.1:8000" : "");
-
-type Message = {
-  role: "user" | "assistant";
-  content: string;
-};
-
-type Mode = "idle" | "thinking" | "error";
-
-const START: Message = {
-  role: "assistant",
-  content:
-    "Hi! I'm CareerPilot AI. I can search your recruiter workspace, find candidates by skills or location, look up saved jobs, and summarise your workspace. What would you like to do?",
-};
-
-function LegacyAgentCopilot() {
-  const [messages, setMessages] = useState<Message[]>([START]);
-  const [draft, setDraft] = useState("");
-  const [mode, setMode] = useState<Mode>("idle");
-  const [error, setError] = useState("");
-  const thread = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    thread.current?.scrollTo({
-      top: thread.current.scrollHeight,
-      behavior: "smooth",
-    });
-  }, [messages, mode]);
-
-  async function send(text = draft) {
-    const prompt = text.trim();
-
-    if (!prompt || mode === "thinking") return;
-
-    const prior = messages.slice(-10).map(({ role, content }) => ({
-      role,
-      content,
-    }));
-
-    const next = [
-      ...messages,
-      { role: "user" as const, content: prompt },
-    ];
-
-    setMessages(next);
-    setDraft("");
-    setError("");
-    setMode("thinking");
-
-    try {
-      const response = await apiFetch(`${API}/api/copilot/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: prompt,
-          history: prior,
-        }),
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          data.detail || "The assistant couldn't complete that request."
-        );
-      }
-
-      setMessages((current) => [
-        ...current,
-        {
-          role: "assistant",
-          content: data.reply || "I couldn't generate a response.",
-        },
-      ]);
-
-      setMode("idle");
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Something went wrong.";
-
-      setError(message);
-      setMode("error");
-
-      setMessages((current) => [
-        ...current,
-        {
-          role: "assistant",
-          content:
-            "I couldn't complete that just now. Please check the message below and try again.",
-        },
-      ]);
-    }
-  }
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    void send();
-  }
-
-  return (
-    <section className="agent-copilot page-view">
-      <div className="agent-main panel">
-        <header className="agent-header">
-          <div
-            className={`agent-orb agent-orb--${mode}`}
-            aria-label={
-              mode === "thinking"
-                ? "Assistant is thinking"
-                : "CareerPilot AI assistant"
-            }
-          >
-            <span className="agent-orb-core">
-              <Bot size={27} />
-            </span>
-
-            <i className="agent-orb-ring agent-orb-ring--one" />
-            <i className="agent-orb-ring agent-orb-ring--two" />
-            <i className="agent-orb-spark agent-orb-spark--one" />
-            <i className="agent-orb-spark agent-orb-spark--two" />
-          </div>
-
-          <div className="agent-heading-copy">
-            <div className="agent-kicker">
-              <span /> AI RECRUITER ASSISTANT
-            </div>
-
-            <h1>CareerPilot AI</h1>
-
-            <p>
-              {mode === "thinking"
-                ? "Thinking · Checking your workspace"
-                : "Your workspace, one conversation away"}
-            </p>
-          </div>
-
-          <div className="agent-live">
-            <Activity size={14} /> Connected
-          </div>
-        </header>
-
-        <div
-          className="agent-thread"
-          ref={thread}
-          aria-live="polite"
-          aria-label="Conversation"
-        >
-          {messages.map((message, index) => (
-            <div
-              className={`agent-message agent-message--${message.role}`}
-              key={`${index}-${message.role}`}
-            >
-              <span className="agent-message-avatar">
-                {message.role === "assistant" ? (
-                  <Sparkles size={15} />
-                ) : (
-                  <UserRound size={15} />
-                )}
-              </span>
-
-              <div className="agent-message-content">
-                <small>
-                  {message.role === "assistant"
-                    ? "CAREERPILOT AI"
-                    : "YOU"}
-                </small>
-
-                <p>{message.content}</p>
-              </div>
-            </div>
-          ))}
-
-          {mode === "thinking" && (
-            <div className="agent-thinking">
-              <span />
-              <span />
-              <span />
-              <small>Working with your workspace tools…</small>
-            </div>
-          )}
-        </div>
-
-        {error && (
-          <div className="agent-error" role="alert">
-            <span>{error}</span>
-
-            <button
-              type="button"
-              onClick={() => setError("")}
-              aria-label="Dismiss error"
-            >
-              <X size={15} />
-            </button>
-          </div>
-        )}
-
-        <div className="agent-suggestions" aria-label="Suggested prompts">
-          <button
-            type="button"
-            onClick={() =>
-              void send("Give me an overview of my recruiter workspace")
-            }
-          >
-            Workspace overview
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              void send("Find Java developers in Bengaluru")
-            }
-          >
-            Find Java developers
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void send("Show my saved jobs")}
-          >
-            My saved jobs
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              void send("Find candidates who are on the bench")
-            }
-          >
-            Bench candidates
-          </button>
-        </div>
-
-        <form className="agent-composer" onSubmit={submit}>
-          <input
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder="Ask CareerPilot to find, check, or summarise…"
-            aria-label="Message CareerPilot AI"
-            disabled={mode === "thinking"}
-            maxLength={2000}
-          />
-
-          <button
-            type="submit"
-            disabled={!draft.trim() || mode === "thinking"}
-            aria-label="Send message"
-          >
-            <ArrowUp size={19} />
-          </button>
-        </form>
-
-        <p className="agent-disclaimer">
-          Read-only assistant · It can search and summarise your workspace,
-          but won't change records or submit applications.
-        </p>
-      </div>
-
-      <aside className="agent-side">
-        <div className="panel agent-side-panel">
-          <div className="agent-side-icon">
-            <Sparkles size={18} />
-          </div>
-
-          <h2>What can I help with?</h2>
-
-          <ul>
-            <li>Find candidates by skills, role, location, or status</li>
-            <li>Search saved jobs by title, company, or skill</li>
-            <li>Summarise candidates, saved jobs, and applications</li>
-            <li>Answer questions using your own workspace data</li>
-          </ul>
-        </div>
-
-        <div className="panel agent-side-panel agent-safety-panel">
-          <div className="agent-side-icon">
-            <Activity size={18} />
-          </div>
-
-          <h2>Secure by design</h2>
-
-          <p>
-            The assistant uses your signed-in Firebase identity. Backend
-            tools only read records belonging to your workspace. Changes
-            and application submissions are not enabled.
-          </p>
-        </div>
-      </aside>
-    </section>
-  );
-}
 
 type FloatingMessage = {
   id: number;
@@ -304,9 +16,6 @@ type FloatingMessage = {
   jobs?: CopilotJob[];
   candidates?: CopilotCandidate[];
   overview?: Record<string, number> | null;
-  sourcesSucceeded?: string[];
-  sourcesFailed?: string[];
-  sourcesChecked?: string[];
 };
 
 type CopilotJob = {
@@ -399,30 +108,26 @@ export default function AgentCopilot() {
         throw new Error(data.detail || "The assistant could not complete that request.");
       }
 
+      const jobs = Array.isArray(data.jobs) ? data.jobs : undefined;
+      const reply =
+        typeof data.reply === "string" && data.reply.trim()
+          ? data.reply.trim()
+          : "I couldn't generate a response. Please try again.";
+
       setMessages((current) => [
         ...current,
         {
           id: current.length + 1,
           role: "assistant",
-          content:
-            typeof data.reply === "string" && data.reply.trim()
-              ? data.reply.trim()
-              : "I couldn't generate a response. Please try again.",
-          jobs: Array.isArray(data.jobs) ? data.jobs : undefined,
+          content: jobs?.length
+            ? `Found ${jobs.length} job${jobs.length === 1 ? "" : "s"}. The listings are below.`
+            : reply,
+          jobs,
           candidates: Array.isArray(data.candidates) ? data.candidates : undefined,
           overview:
             data.workspace_overview && typeof data.workspace_overview === "object"
               ? data.workspace_overview
               : null,
-          sourcesSucceeded: Array.isArray(data.sources_succeeded)
-            ? data.sources_succeeded
-            : [],
-          sourcesFailed: Array.isArray(data.sources_failed)
-            ? data.sources_failed
-            : [],
-          sourcesChecked: Array.isArray(data.sources_checked)
-            ? data.sources_checked
-            : [],
         },
       ]);
     } catch (reason) {
@@ -481,7 +186,24 @@ export default function AgentCopilot() {
                   <span className="career-copilot-avatar"><Sparkles size={14} /></span>
                 )}
                 <div className="career-copilot-bubble">
-                  <p>{message.content}</p>
+                  {message.role === "assistant" ? (
+                    <div className="career-copilot-markdown">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          table: ({ children }) => (
+                            <div className="career-copilot-table-wrap">
+                              <table>{children}</table>
+                            </div>
+                          ),
+                        }}
+                      >
+                        {message.content}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    <p>{message.content}</p>
+                  )}
 
                   {message.overview && (
                     <div className="career-copilot-overview">
@@ -513,19 +235,6 @@ export default function AgentCopilot() {
                     </div>
                   )}
 
-                  {message.jobs && message.jobs.length > 0 && (
-                    <div className="career-copilot-source-summary">
-                      {message.sourcesChecked?.length ? (
-                        <span>{message.sourcesChecked.length} source(s) checked</span>
-                      ) : null}
-                      {message.sourcesSucceeded?.length ? (
-                        <span>{message.sourcesSucceeded.length} succeeded</span>
-                      ) : null}
-                      {message.sourcesFailed?.length ? (
-                        <span>{message.sourcesFailed.length} failed</span>
-                      ) : null}
-                    </div>
-                  )}
                   {message.jobs && message.jobs.length > 0 && (
                     <div className="career-copilot-result-list">
                       {message.jobs.slice(0, 20).map((job, index) => {
@@ -563,11 +272,6 @@ export default function AgentCopilot() {
                       })}
                     </div>
                   )}
-                  {message.sourcesFailed?.length ? (
-                    <p className="career-copilot-source-failure">
-                      Unavailable sources: {message.sourcesFailed.join(", ")}
-                    </p>
-                  ) : null}
                 </div>
               </div>
             ))}

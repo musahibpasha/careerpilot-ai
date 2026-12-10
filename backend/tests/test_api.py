@@ -1,3 +1,4 @@
+import asyncio
 import json
 from io import BytesIO
 
@@ -6,7 +7,7 @@ from bson import ObjectId
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
-from app import main
+from app import copilot_agent, main
 from app.main import app
 from app.database import ensure_indexes, get_db
 from app.matching import calculate_match
@@ -93,6 +94,88 @@ def test_health():
     response = client.get("/api/health")
 
     assert response.json()["status"] == "ok"
+
+
+def test_copilot_chat_route_is_registered(monkeypatch):
+    monkeypatch.setattr(main.settings, "openrouter_api_key", "")
+
+    response = client.post("/api/copilot/chat", json={"message": "Hello"})
+
+    assert response.status_code == 503
+    assert "AI assistant is not configured" in response.json()["detail"]
+
+
+def test_copilot_returns_final_answer_after_tool_round_limit(monkeypatch):
+    requests = []
+
+    class FakeResponse:
+        is_error = False
+
+        def __init__(self, message):
+            self.message = message
+
+        def json(self):
+            return {"choices": [{"message": self.message}]}
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return None
+
+        async def post(self, url, *, headers, json):
+            requests.append(json)
+            if len(requests) <= 4:
+                return FakeResponse({
+                    "tool_calls": [{
+                        "id": f"call-{len(requests)}",
+                        "function": {
+                            "name": "workspace_overview",
+                            "arguments": "{}",
+                        },
+                    }],
+                })
+            return FakeResponse({"content": "Here is the completed search summary."})
+
+    monkeypatch.setattr(main.settings, "openrouter_api_key", "test-key")
+    monkeypatch.setattr(copilot_agent.httpx, "AsyncClient", FakeAsyncClient)
+
+    response = client.post("/api/copilot/chat", json={"message": "Sure, do that."})
+
+    assert response.status_code == 200
+    assert response.json()["reply"] == "Here is the completed search summary."
+    assert len(requests) == 5
+    assert all(request["tool_choice"] == "auto" for request in requests[:4])
+    assert requests[4]["tool_choice"] == "none"
+
+
+def test_copilot_global_search_excludes_unavailable_arbeitnow(monkeypatch):
+    db = mongomock.MongoClient(tz_aware=True)["copilot_search_test"]
+    candidate_id = ObjectId()
+    db.candidates.insert_one({"_id": candidate_id, "archived": False})
+    captured = {}
+
+    async def fake_aggregate(**kwargs):
+        captured.update(kwargs)
+        return {
+            "results": [],
+            "successful_sources": ["linkedin"],
+            "source_failures": [],
+        }
+
+    monkeypatch.setattr(main, "_aggregate_discovery_sources", fake_aggregate)
+
+    result = asyncio.run(copilot_agent._run_global_job_search(
+        {"query": "React developer", "location": "Berlin"},
+        db,
+    ))
+
+    assert captured["exclude_sources"] == {"arbeitnow"}
+    assert result["sources_checked"] == ["linkedin"]
 
 
 def test_job_saved_state_can_be_changed_without_deleting_job():

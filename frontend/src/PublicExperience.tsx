@@ -322,17 +322,17 @@ export default function PublicExperience() {
                   {job.description && <p className="public-demo-job-description">{job.description.slice(0, 280)}{job.description.length > 280 ? "…" : ""}</p>}
                   <div className="public-demo-job-actions">
                     <a className="public-demo-job-link" href={job.url} target="_blank" rel="noopener noreferrer">View original posting <ExternalLink size={15} /></a>
-                    <label className="public-demo-match-upload-button"><Target size={15} /><span>Match with my resume</span><input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={matchingJob === jobKey} onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void matchJob(job, jobKey, file); event.currentTarget.value = ""; }} /></label>
+                    <label className="public-demo-match-upload-button"><Target size={15}/><span>Match with my resume</span><input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={matchingJob === jobKey} onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void matchJob(job, jobKey, file); event.currentTarget.value = ""; }}/></label>
                   </div>
                   {matchingJob === jobKey && <p className="public-demo-match-status">Comparing your resume with this job using AI…</p>}
                   {matchErrors[jobKey] && <p className="public-demo-inline-error" role="alert">{matchErrors[jobKey]}</p>}
                   {report && <div className="public-demo-job-match-report">
                     <div className="public-demo-match-report-heading"><div><span>AI compatibility score</span><strong>{report.match_score}<small>/100</small></strong><em>{report.match_label}</em></div><div className="public-demo-score-ring" style={{ "--score": `${report.match_score}%` } as CSSProperties}><span>{report.match_score}</span></div></div>
                     <p>{report.summary}</p>
-                    <div className="public-demo-match-breakdown">{Object.entries(report.score_breakdown).map(([key, value]) => <div key={key}><span>{key.replace(/_/g, " ")}</span><b>{value}/100</b></div>)}</div>
+                    <div className="public-demo-match-breakdown">{Object.entries(report.score_breakdown).map(([key, value]) => <div key={key}><span>{key.replaceAll("_", " ")}</span><b>{value}/100</b></div>)}</div>
                     <h4>Skills matched</h4><div className="public-demo-skill-list">{report.matched_skills.length ? report.matched_skills.map((skill) => <span key={skill}>{skill}</span>) : <span>No direct matches identified</span>}</div>
                     <h4>Skills to strengthen</h4><div className="public-demo-skill-list">{report.missing_skills.length ? report.missing_skills.map((skill) => <span key={skill}>{skill}</span>) : <span>No clear missing required skills identified</span>}</div>
-                    <h4>Recommendations</h4><ul className="public-demo-suggestions">{report.recommendations.map((item) => <li key={item}><AlertCircle size={14} />{item}</li>)}</ul>
+                    <h4>Recommendations</h4><ul className="public-demo-suggestions">{report.recommendations.map((item) => <li key={item}><AlertCircle size={14}/>{item}</li>)}</ul>
                     <p className="public-demo-privacy-note">{report.analysis_note}</p>
                   </div>}
                 </article>;
@@ -396,7 +396,7 @@ export default function PublicExperience() {
 
         </div>
         {resume && <article className="public-demo-insights-card"><div className="public-demo-tool-title"><span className="public-demo-tool-icon"><BarChart3 size={20} /></span><div><h3>Your Career Snapshot</h3><p>Insights derived from this resume analysis.</p></div></div><div className="public-demo-insight-grid"><div><strong>{resume.seniority_level}</strong><span>Estimated career level</span></div><div><strong>{resume.experience_years ?? "Not identified"}{resume.experience_years != null ? " yrs" : ""}</strong><span>Experience identified</span></div><div><strong>{resume.education_count}</strong><span>Education entries</span></div><div><strong>{resume.skills.length}</strong><span>Skills detected</span></div></div></article>}
-        {showResumeLogin && <div className="public-demo-login-overlay" role="dialog" aria-modal="true" aria-labelledby="resume-login-title"><div className="public-demo-login-modal"><button className="public-demo-modal-close" type="button" onClick={() => setShowResumeLogin(false)} aria-label="Close">×</button><span className="public-demo-tool-icon"><LockKeyhole size={20} /></span><h3 id="resume-login-title">Your 2 free resume analyses are used</h3><p>Sign in or create a free CareerPilot account to continue analyzing resumes.</p><button className="public-demo-search-button" type="button" onClick={openLogin}>Sign in / Create account</button></div></div>}
+        {showResumeLogin && <div className="public-demo-login-overlay" role="dialog" aria-modal="true" aria-labelledby="resume-login-title"><div className="public-demo-login-modal"><button className="public-demo-modal-close" type="button" onClick={() => setShowResumeLogin(false)} aria-label="Close">×</button><span className="public-demo-tool-icon"><LockKeyhole size={20}/></span><h3 id="resume-login-title">Your 2 free resume analyses are used</h3><p>Sign in or create a free CareerPilot account to continue analyzing resumes.</p><button className="public-demo-search-button" type="button" onClick={openLogin}>Sign in / Create account</button></div></div>}
       </section>
 
       <footer className="public-demo-footer">
