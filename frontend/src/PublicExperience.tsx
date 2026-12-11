@@ -329,7 +329,7 @@ export default function PublicExperience() {
                   {report && <div className="public-demo-job-match-report">
                     <div className="public-demo-match-report-heading"><div><span>AI compatibility score</span><strong>{report.match_score}<small>/100</small></strong><em>{report.match_label}</em></div><div className="public-demo-score-ring" style={{ "--score": `${report.match_score}%` } as CSSProperties}><span>{report.match_score}</span></div></div>
                     <p>{report.summary}</p>
-                    <div className="public-demo-match-breakdown">{Object.entries(report.score_breakdown).map(([key, value]) => <div key={key}><span>{key.replaceAll("_", " ")}</span><b>{value}/100</b></div>)}</div>
+                    <div className="public-demo-match-breakdown">{Object.entries(report.score_breakdown).map(([key, value]) => <div key={key}><span>{key.replace(/_/g, " ")}</span><b>{value}/100</b></div>)}</div>
                     <h4>Skills matched</h4><div className="public-demo-skill-list">{report.matched_skills.length ? report.matched_skills.map((skill) => <span key={skill}>{skill}</span>) : <span>No direct matches identified</span>}</div>
                     <h4>Skills to strengthen</h4><div className="public-demo-skill-list">{report.missing_skills.length ? report.missing_skills.map((skill) => <span key={skill}>{skill}</span>) : <span>No clear missing required skills identified</span>}</div>
                     <h4>Recommendations</h4><ul className="public-demo-suggestions">{report.recommendations.map((item) => <li key={item}><AlertCircle size={14}/>{item}</li>)}</ul>
